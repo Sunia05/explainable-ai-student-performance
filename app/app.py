@@ -17,6 +17,42 @@ from sklearn.pipeline import Pipeline
 ROOT       = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DATA_DIR   = os.path.join(ROOT, 'data')
 OUTPUT_DIR = os.path.join(ROOT, 'outputs')
+sys.path.insert(0, os.path.join(ROOT, 'src'))
+
+# ── Auto-setup: run pipeline if model files are missing ──────────────────────
+def _needs_setup():
+    needed = [
+        os.path.join(DATA_DIR,   'y_train.pkl'),
+        os.path.join(OUTPUT_DIR, 'random_forest.pkl'),
+        os.path.join(OUTPUT_DIR, 'random_forest_explainer.pkl'),
+    ]
+    return any(not os.path.exists(p) for p in needed)
+
+if _needs_setup():
+    import preprocess, train, explain as _explain
+    st.info("⏳ First-time setup: training models and computing SHAP values… (takes ~1 min)")
+    # preprocess
+    df = preprocess.load_data()
+    df, lm = preprocess.encode(df)
+    Xtr, Xte, ytr, yte = preprocess.split(df)
+    preprocess.save(Xtr, Xte, ytr, yte, lm)
+    # train
+    X_train, X_test, y_train, y_test = train.load_splits()
+    lr = train.train_logistic_regression(X_train, y_train)
+    rf = train.train_random_forest(X_train, y_train)
+    dt = train.train_decision_tree(X_train, y_train)
+    train.save_model(lr, 'logistic_regression.pkl')
+    train.save_model(rf, 'random_forest.pkl')
+    train.save_model(dt, 'decision_tree.pkl')
+    # explain
+    X_train2, X_test2, _, _ = train.load_splits()
+    rf_exp, rf_sv, _ = _explain.explain_random_forest(rf, X_train2, X_test2)
+    _explain.save_shap_values(rf_sv, rf_exp, 'random_forest')
+    dt_exp, dt_sv, _ = _explain.explain_random_forest(dt, X_train2, X_test2)
+    _explain.save_shap_values(dt_sv, dt_exp, 'decision_tree')
+    lr_exp, lr_sv, lr_Xte = _explain.explain_logistic_regression(lr, X_train2, X_test2)
+    _explain.save_shap_values(lr_sv, lr_exp, 'logistic_regression')
+    st.rerun()
 
 st.set_page_config(page_title="XAI Student App", page_icon="🎓", layout="wide")
 
