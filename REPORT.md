@@ -302,8 +302,7 @@ streamlit run app/app.py
 https://github.com/Sunia05/explainable-ai-student-performance
 
 ### Live Web Application
-https://sunia-xai-student.streamlit.app
-(Replace with your actual Streamlit URL after deployment)
+https://explainable-ai-student-performance-beqx7zgqjnvd8svnzsnyc3.streamlit.app/
 
 ---
 
