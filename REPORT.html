@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: Arial, sans-serif; max-width: 900px;
+          margin: 40px auto; line-height: 1.6; color: #222; }
+  h1   { color: #1a1a2e; border-bottom: 3px solid #1a1a2e; padding-bottom: 8px; }
+  h2   { color: #16213e; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+  h3   { color: #0f3460; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+  th    { background: #1a1a2e; color: white; padding: 10px; text-align: left; }
+  td    { border: 1px solid #ddd; padding: 8px; }
+  tr:nth-child(even) { background: #f9f9f9; }
+  code  { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; }
+  pre   { background: #f4f4f4; padding: 16px; border-radius: 6px;
+           overflow-x: auto; }
+  blockquote { border-left: 4px solid #1a1a2e; margin: 0;
+                padding-left: 16px; color: #555; }
+</style>
+</head>
+<body>
+<h1 id="explainable-ai-for-student-performance-prediction">Explainable AI for Student Performance Prediction</h1>
+
+<h2 id="msc-data-science-minor-project-report">MSc Data Science Minor Project Report</h2>
+
+<hr />
+
+<h2 id="abstract">Abstract</h2>
+
+<p>This project develops a machine learning system to predict student academic
+performance (Pass or Fail) and explains the predictions using SHAP
+(SHapley Additive exPlanations). Three classification models — Logistic
+Regression, Decision Tree, and Random Forest — were trained on a dataset of
+500 students containing academic, behavioural, and demographic features.
+Random Forest achieved the highest accuracy of 96%. SHAP analysis revealed
+that attendance percentage, average marks, and past failures are the most
+influential predictors. An interactive web application was developed using
+Streamlit, allowing educators to predict outcomes and understand the
+reasoning behind each prediction.</p>
+
+<hr />
+
+<h2 id="1-introduction">1. Introduction</h2>
+
+<h3 id="11-background">1.1 Background</h3>
+
+<p>Student academic failure is a significant challenge in educational institutions.
+Early identification of at-risk students allows educators to intervene before
+it is too late. Machine learning models can predict student outcomes with high
+accuracy, but their "black box" nature makes them difficult to trust in
+educational settings where decisions must be explainable.</p>
+
+<h3 id="12-motivation">1.2 Motivation</h3>
+
+<p>Explainable AI (XAI) bridges the gap between predictive accuracy and human
+understanding. By using SHAP values, this project not only predicts whether a
+student will pass or fail but also explains which factors contributed most to
+that prediction — making the system useful for teachers, counsellors, and
+education policymakers.</p>
+
+<h3 id="13-objectives">1.3 Objectives</h3>
+
+<ol>
+<li>Build a dataset of 500 students with realistic academic features</li>
+<li>Train and compare three classification models</li>
+<li>Apply SHAP to explain model predictions at both global and individual level</li>
+<li>Deploy an interactive web application for real-world use</li>
+</ol>
+
+<hr />
+
+<h2 id="2-dataset">2. Dataset</h2>
+
+<h3 id="21-dataset-description">2.1 Dataset Description</h3>
+
+<p>A synthetic dataset of 500 students was created with realistic patterns
+(e.g. lower attendance correlates with higher failure rate). The dataset
+contains 20 input features and 1 target variable.</p>
+
+<h3 id="22-target-variable">2.2 Target Variable</h3>
+
+<ul>
+<li><strong>Pass</strong> — Average marks ≥ 40 AND attendance ≥ 60% AND failures &lt; 2</li>
+<li><strong>Fail</strong> — Otherwise</li>
+</ul>
+
+<table>
+<thead>
+<tr>
+  <th>Class</th>
+  <th>Count</th>
+  <th>Percentage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Fail</td>
+  <td>263</td>
+  <td>52.6%</td>
+</tr>
+<tr>
+  <td>Pass</td>
+  <td>237</td>
+  <td>47.4%</td>
+</tr>
+</tbody>
+</table>
+
+<h3 id="23-features">2.3 Features</h3>
+
+<table>
+<thead>
+<tr>
+  <th>Feature</th>
+  <th>Type</th>
+  <th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>attendance_pct</td>
+  <td>Numeric</td>
+  <td>Attendance percentage (40–100%)</td>
+</tr>
+<tr>
+  <td>math_marks</td>
+  <td>Numeric</td>
+  <td>Mathematics marks (0–100)</td>
+</tr>
+<tr>
+  <td>science_marks</td>
+  <td>Numeric</td>
+  <td>Science marks (0–100)</td>
+</tr>
+<tr>
+  <td>english_marks</td>
+  <td>Numeric</td>
+  <td>English marks (0–100)</td>
+</tr>
+<tr>
+  <td>hindi_marks</td>
+  <td>Numeric</td>
+  <td>Hindi marks (0–100)</td>
+</tr>
+<tr>
+  <td>social_marks</td>
+  <td>Numeric</td>
+  <td>Social Studies marks (0–100)</td>
+</tr>
+<tr>
+  <td>avg_marks</td>
+  <td>Numeric</td>
+  <td>Average of all subject marks</td>
+</tr>
+<tr>
+  <td>study<em>hours</em>per_day</td>
+  <td>Numeric</td>
+  <td>Daily study hours (0.5–8)</td>
+</tr>
+<tr>
+  <td>homework_completion</td>
+  <td>Numeric</td>
+  <td>Homework completion percentage</td>
+</tr>
+<tr>
+  <td>library_visits</td>
+  <td>Numeric</td>
+  <td>Monthly library visits</td>
+</tr>
+<tr>
+  <td>failures</td>
+  <td>Numeric</td>
+  <td>Number of past class failures</td>
+</tr>
+<tr>
+  <td>health</td>
+  <td>Numeric</td>
+  <td>Health rating (1=poor, 5=excellent)</td>
+</tr>
+<tr>
+  <td>age</td>
+  <td>Numeric</td>
+  <td>Student age (15–19)</td>
+</tr>
+<tr>
+  <td>gender</td>
+  <td>Categorical</td>
+  <td>Male / Female</td>
+</tr>
+<tr>
+  <td>extracurricular</td>
+  <td>Categorical</td>
+  <td>Yes / No</td>
+</tr>
+<tr>
+  <td>tuition</td>
+  <td>Categorical</td>
+  <td>Yes / No</td>
+</tr>
+<tr>
+  <td>internet_access</td>
+  <td>Categorical</td>
+  <td>Yes / No</td>
+</tr>
+<tr>
+  <td>parent_education</td>
+  <td>Categorical</td>
+  <td>Low / Medium / High</td>
+</tr>
+<tr>
+  <td>school_support</td>
+  <td>Categorical</td>
+  <td>Yes / No</td>
+</tr>
+<tr>
+  <td>family_support</td>
+  <td>Categorical</td>
+  <td>Yes / No</td>
+</tr>
+</tbody>
+</table>
+
+<h3 id="24-traintest-split">2.4 Train/Test Split</h3>
+
+<ul>
+<li>Training set: 400 students (80%)</li>
+<li>Test set: 100 students (20%)</li>
+<li>Stratified split to maintain class balance</li>
+</ul>
+
+<hr />
+
+<h2 id="3-methodology">3. Methodology</h2>
+
+<h3 id="31-data-preprocessing">3.1 Data Preprocessing</h3>
+
+<ol>
+<li><strong>Loading</strong> — Dataset loaded from CSV using Pandas</li>
+<li><strong>Target encoding</strong> — Pass = 1, Fail = 0</li>
+<li><strong>Categorical encoding</strong> — Label encoding applied to 7 categorical columns</li>
+<li><strong>Train/test split</strong> — 80/20 stratified split using scikit-learn</li>
+</ol>
+
+<h3 id="32-models">3.2 Models</h3>
+
+<h4 id="321-logistic-regression">3.2.1 Logistic Regression</h4>
+
+<p>Logistic Regression is a linear classification model that estimates the
+probability of a binary outcome. It is simple, fast, and interpretable.
+A StandardScaler pipeline was used to normalise features before training.
+- max<em>iter = 2000
+- random</em>state = 42</p>
+
+<h4 id="322-decision-tree">3.2.2 Decision Tree</h4>
+
+<p>A Decision Tree makes predictions by learning a series of if-else rules
+from the training data. It is the most human-readable model — the full
+decision path can be traced for any prediction.
+- max<em>depth = 6 (to prevent overfitting)
+- random</em>state = 42</p>
+
+<h4 id="323-random-forest">3.2.3 Random Forest</h4>
+
+<p>Random Forest is an ensemble method that builds 100 Decision Trees on
+random subsets of the data and averages their predictions. It is more
+robust and accurate than a single tree.
+- n<em>estimators = 100
+- random</em>state = 42</p>
+
+<h3 id="33-explainability-shap">3.3 Explainability — SHAP</h3>
+
+<p>SHAP (SHapley Additive exPlanations) assigns each feature a value
+representing its contribution to a specific prediction.</p>
+
+<ul>
+<li><strong>TreeExplainer</strong> — used for Random Forest and Decision Tree (fast, exact)</li>
+<li><strong>LinearExplainer</strong> — used for Logistic Regression</li>
+</ul>
+
+<p>Three types of SHAP visualisations were generated:
+1. <strong>Summary Bar Plot</strong> — Average feature importance across all students
+2. <strong>Beeswarm Plot</strong> — Individual student-level feature contributions
+3. <strong>Waterfall Plot</strong> — Explanation for a single student's prediction</p>
+
+<hr />
+
+<h2 id="4-results">4. Results</h2>
+
+<h3 id="41-model-accuracy">4.1 Model Accuracy</h3>
+
+<table>
+<thead>
+<tr>
+  <th>Model</th>
+  <th>Accuracy</th>
+  <th>Precision (Fail)</th>
+  <th>Recall (Fail)</th>
+  <th>F1 (Fail)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Logistic Regression</td>
+  <td>80.00%</td>
+  <td>0.88</td>
+  <td>0.72</td>
+  <td>0.79</td>
+</tr>
+<tr>
+  <td>Decision Tree</td>
+  <td>83.00%</td>
+  <td>0.85</td>
+  <td>0.83</td>
+  <td>0.84</td>
+</tr>
+<tr>
+  <td><strong>Random Forest</strong></td>
+  <td><strong>96.00%</strong></td>
+  <td><strong>0.96</strong></td>
+  <td><strong>0.96</strong></td>
+  <td><strong>0.96</strong></td>
+</tr>
+</tbody>
+</table>
+
+<p>Random Forest significantly outperforms the other two models on all metrics.</p>
+
+<h3 id="42-confusion-matrix-analysis">4.2 Confusion Matrix Analysis</h3>
+
+<p><strong>Random Forest (best model):</strong></p>
+
+<pre><code>                  Predicted FAIL   Predicted PASS
+  Actual FAIL          51               2
+  Actual PASS           2              45
+</code></pre>
+
+<ul>
+<li>51 out of 53 failing students correctly identified</li>
+<li>Only 2 false negatives (failing students missed)</li>
+<li>Only 2 false positives (passing students wrongly flagged)</li>
+</ul>
+
+<h3 id="43-shap-feature-importance-random-forest">4.3 SHAP Feature Importance (Random Forest)</h3>
+
+<p>The top 5 most influential features identified by SHAP:</p>
+
+<table>
+<thead>
+<tr>
+  <th>Rank</th>
+  <th>Feature</th>
+  <th>Importance</th>
+  <th>Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>1</td>
+  <td>avg_marks</td>
+  <td>Highest</td>
+  <td>Average marks is the strongest predictor</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td>attendance_pct</td>
+  <td>High</td>
+  <td>Low attendance strongly predicts failure</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td>failures</td>
+  <td>High</td>
+  <td>Past failures increase fail risk significantly</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td>study<em>hours</em>per_day</td>
+  <td>Medium</td>
+  <td>More study hours → better outcomes</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td>homework_completion</td>
+  <td>Medium</td>
+  <td>Completing homework correlates with passing</td>
+</tr>
+</tbody>
+</table>
+
+<h3 id="44-key-findings-from-shap">4.4 Key Findings from SHAP</h3>
+
+<ol>
+<li><strong>Average marks</strong> is the single most important predictor — students with
+avg_marks below 40 are almost always predicted to fail</li>
+<li><strong>Attendance</strong> below 60% is a strong fail indicator regardless of marks</li>
+<li><strong>Past failures</strong> compound the risk — a student with 2+ previous failures
+has a significantly higher chance of failing again</li>
+<li><strong>Study hours</strong> and <strong>homework completion</strong> are positively correlated
+with passing but have less impact than marks and attendance</li>
+<li>Demographic features (gender, age) have minimal predictive impact,
+suggesting the model focuses on academic behaviour rather than background</li>
+</ol>
+
+<hr />
+
+<h2 id="5-web-application">5. Web Application</h2>
+
+<p>A Streamlit web application was developed with six pages:</p>
+
+<table>
+<thead>
+<tr>
+  <th>Page</th>
+  <th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>🏠 Home</td>
+  <td>Project overview, feature list, model summary</td>
+</tr>
+<tr>
+  <td>🔍 Predict a Student</td>
+  <td>Select any test student, see prediction + SHAP waterfall</td>
+</tr>
+<tr>
+  <td>🎛️ What-If Tool</td>
+  <td>Manually set student details, get instant predictions</td>
+</tr>
+<tr>
+  <td>📊 Model Comparison</td>
+  <td>Compare all 3 models with confusion matrices</td>
+</tr>
+<tr>
+  <td>📈 Feature Importance</td>
+  <td>SHAP summary and beeswarm plots</td>
+</tr>
+<tr>
+  <td>📋 Dataset Explorer</td>
+  <td>Browse and filter all 500 students</td>
+</tr>
+</tbody>
+</table>
+
+<p>The What-If Tool is particularly valuable for educators — they can simulate
+"what if this student improves their attendance to 80%?" and immediately
+see how the prediction changes.</p>
+
+<hr />
+
+<h2 id="6-discussion">6. Discussion</h2>
+
+<h3 id="61-why-random-forest-performs-best">6.1 Why Random Forest Performs Best</h3>
+
+<p>Random Forest combines 100 decision trees, each trained on a slightly
+different random subset of the data. This reduces overfitting and variance.
+The ensemble approach makes it robust to noisy or missing patterns that
+would mislead a single Decision Tree or linear model.</p>
+
+<h3 id="62-importance-of-explainability">6.2 Importance of Explainability</h3>
+
+<p>A 96% accurate model that cannot explain its decisions has limited value
+in education. SHAP makes the model trustworthy by showing teachers exactly
+why a student was predicted to fail — enabling targeted interventions
+(e.g. improving attendance, providing tuition support).</p>
+
+<h3 id="63-limitations">6.3 Limitations</h3>
+
+<ol>
+<li><strong>Synthetic data</strong> — The dataset was generated programmatically.
+Real school data would produce more reliable and generalisable models.</li>
+<li><strong>Static prediction</strong> — The model predicts at a single point in time.
+A longitudinal model tracking students over time would be more useful.</li>
+<li><strong>Binary outcome</strong> — Pass/Fail is a simplification. Predicting grade
+bands (A/B/C/D/F) would provide more nuanced guidance.</li>
+<li><strong>Class imbalance</strong> — The dataset has slightly more fail cases (52.6%)
+which could bias predictions toward fail.</li>
+</ol>
+
+<h3 id="64-future-work">6.4 Future Work</h3>
+
+<ol>
+<li>Collect and use real anonymised student data from schools/colleges</li>
+<li>Add a longitudinal component — track the same student across terms</li>
+<li>Extend to multi-class prediction (grade bands)</li>
+<li>Integrate with school management systems for automated early warnings</li>
+<li>Add fairness analysis — ensure model is not biased by gender or
+socioeconomic background</li>
+</ol>
+
+<hr />
+
+<h2 id="7-conclusion">7. Conclusion</h2>
+
+<p>This project successfully demonstrates the application of Explainable AI
+to student performance prediction. Three machine learning models were
+trained and evaluated, with Random Forest achieving 96% accuracy on the
+test set. SHAP analysis provided transparent, interpretable explanations
+identifying attendance, average marks, and past failures as the key
+predictors of student outcomes.</p>
+
+<p>The interactive Streamlit web application makes the system accessible to
+non-technical users such as teachers and counsellors. The What-If Tool
+enables scenario planning — educators can explore how changes in student
+behaviour (more study hours, better attendance) would affect predicted
+outcomes.</p>
+
+<p>This project demonstrates that machine learning can be both accurate and
+explainable — a critical requirement for AI systems in high-stakes
+domains like education.</p>
+
+<hr />
+
+<h2 id="8-references">8. References</h2>
+
+<ol>
+<li><p>Lundberg, S. M., &amp; Lee, S. I. (2017). A unified approach to interpreting
+model predictions. <em>Advances in Neural Information Processing Systems</em>, 30.</p></li>
+<li><p>Breiman, L. (2001). Random forests. <em>Machine Learning</em>, 45(1), 5–32.</p></li>
+<li><p>Cortez, P., &amp; Silva, A. (2008). Using data mining to predict secondary
+school student performance. <em>EUROSIS</em>.</p></li>
+<li><p>Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
+<em>Journal of Machine Learning Research</em>, 12, 2825–2830.</p></li>
+<li><p>Streamlit Inc. (2024). Streamlit — The fastest way to build data apps.
+https://streamlit.io</p></li>
+</ol>
+
+<hr />
+
+<h2 id="appendix-how-to-run-the-project">Appendix — How to Run the Project</h2>
+
+<h3 id="install-dependencies">Install dependencies</h3>
+
+<pre><code>pip install -r requirements.txt
+</code></pre>
+
+<h3 id="run-all-scripts">Run all scripts</h3>
+
+<pre><code>python data/generate_dataset.py
+python src/preprocess.py
+python src/train.py
+python src/explain.py
+python src/visualise.py
+</code></pre>
+
+<h3 id="launch-web-app">Launch web app</h3>
+
+<pre><code>streamlit run app/app.py
+</code></pre>
+
+<h3 id="github-repository">GitHub Repository</h3>
+
+<p>https://github.com/Sunia05/explainable-ai-student-performance</p>
+
+<h3 id="live-web-application">Live Web Application</h3>
+
+<p>https://sunia-xai-student.streamlit.app
+(Replace with your actual Streamlit URL after deployment)</p>
+
+<hr />
+
+<p><em>Report prepared for MSc Data Science Minor Project</em>
+<em>Tools used: Python, Pandas, NumPy, Scikit-learn, SHAP, Matplotlib, Streamlit</em></p>
+
+</body>
+</html>
